@@ -228,19 +228,27 @@ class AtlasGrade:
 
 
 class AtlasDefocus:
-    """🌫 Depth-driven defocus from the SHARED metric depth map.
+    """🌫 Depth-driven defocus, with rack focus for video.
 
-    Thin-lens CoC — ``strength_px * |1 - focus/z|`` — so focus is a distance
-    in METRES against the same ATLAS_DEPTH_MAP the geometry uses, not a
-    painted mask. focus_distance_m=0 auto-focuses on the median depth.
-    Layered gather (plate/defocus.py): fast and float-safe; the classic
-    gather artifact (sharp foreground edges bleeding onto blurred background)
-    is accepted — this is a finishing/preview defocus, not a render-grade
-    scatter. NaN depth (sky/holes) inherits the far-limit blur.
+    Thin-lens CoC -- ``strength_px * |1 - focus/z|`` against the SHARED
+    metric ATLAS_DEPTH_MAP (focus in METRES; 0 = median depth), or, with
+    ``depth_frames``, per-frame RELATIVE depth from a video depth model
+    (Depth Anything etc.), where the thin lens is linear in disparity and
+    focus is a 0-1 depth value.
+
+    Rack focus: ``focus_mode`` fg -> bg / bg -> fg picks the two focus values
+    from the depth (FG = the subject_matte, or the nearest 10%), and racks
+    between them from ``rack_start_frame`` to ``rack_end_frame`` (eased).
+    manual racks from focus_distance_m to focus_end (focus_end 0 = no rack).
+
+    Edge-safe (on when ``subject_matte`` is wired): the background is filled
+    behind the subject before it is blurred, and the subject is blurred and
+    laid back on top -- no sharp-FG halo over a soft BG, the classic gather
+    artifact. ``coc`` (pixels / 64, as a MASK) lets the comper drive ZDefocus.
     """
 
-    RETURN_TYPES = ("IMAGE", "IMAGE", "STRING")
-    RETURN_NAMES = ("image", "coc_preview", "report")
+    RETURN_TYPES = ("IMAGE", "IMAGE", "STRING", "MASK")
+    RETURN_NAMES = ("image", "coc_preview", "report", "coc")
     FUNCTION = "defocus"
     CATEGORY = "Atlas"
 
@@ -249,46 +257,159 @@ class AtlasDefocus:
         return {
             "required": {
                 "image": ("IMAGE",),
-                "depth": ("ATLAS_DEPTH_MAP",),
             },
             "optional": {
+                "depth": ("ATLAS_DEPTH_MAP",),
                 "focus_distance_m": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10000.0,
-                    "step": 0.1, "tooltip": "0 = auto (median scene depth)."}),
+                    "step": 0.1, "tooltip": "Focus (start of a rack). Metres with `depth`, 0-1 depth value "
+                                            "with `depth_frames`. 0 = auto (median)."}),
                 "strength_px": ("FLOAT", {"default": 8.0, "min": 0.0, "max": 64.0, "step": 0.5,
-                    "tooltip": "CoC at the infinity limit, in pixels."}),
+                    "tooltip": "CoC at the infinity limit (metric) / per unit depth (relative), pixels."}),
                 "levels": ("INT", {"default": 6, "min": 2, "max": 12}),
+                # Comp Kit 2026-11-28, appended last so saved graphs keep their values.
+                "depth_frames": ("IMAGE", {"tooltip": "Per-frame relative depth (video depth model). "
+                                                      "Overrides `depth`."}),
+                "subject_matte": ("MASK", {"tooltip": "The foreground subject: picks the FG focus and turns "
+                                                      "on edge-safe compositing."}),
+                "focus_mode": (["manual", "fg -> bg", "bg -> fg"], {"default": "manual"}),
+                "focus_end": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10000.0, "step": 0.01,
+                    "tooltip": "manual mode: focus at the end of the rack. 0 = no rack."}),
+                "rack_start_frame": ("INT", {"default": 0, "min": 0, "max": 100000}),
+                "rack_end_frame": ("INT", {"default": 0, "min": 0, "max": 100000,
+                    "tooltip": "0 = the last frame."}),
+                "ease": ("BOOLEAN", {"default": True, "tooltip": "Smoothstep the rack, like a focus puller."}),
+                "near_is_bright": ("BOOLEAN", {"default": True,
+                    "tooltip": "depth_frames: bright = near (Depth Anything). Off for bright = far."}),
             },
         }
 
-    def defocus(self, image, depth, focus_distance_m=0.0, strength_px=8.0, levels=6):
-        from atlas_camera.plate.defocus import defocus_plate
+    def defocus(self, image, depth=None, focus_distance_m=0.0, strength_px=8.0, levels=6,
+                depth_frames=None, subject_matte=None, focus_mode="manual", focus_end=0.0,
+                rack_start_frame=0, rack_end_frame=0, ease=True, near_is_bright=True):
+        from atlas_camera.plate.defocus import coc_field, coc_from_disparity, defocus_with_coc
         torch = _require_torch()
         np = _require_numpy()
-        h, w = int(image.shape[1]), int(image.shape[2])
-        z = np.asarray(_depth_map_for_solve(depth, w, h), dtype=np.float64)
-        focus = float(focus_distance_m)
-        if focus <= 0.0:
-            finite = z[np.isfinite(z) & (z > 1e-4)]
-            focus = float(np.median(finite)) if finite.size else 5.0
+        import torch.nn.functional as F
+        n, h, w = int(image.shape[0]), int(image.shape[1]), int(image.shape[2])
+        if depth is None and depth_frames is None:
+            raise ValueError("AtlasDefocus: wire `depth` (ATLAS_DEPTH_MAP) or `depth_frames` (IMAGE).")
+        relative = depth_frames is not None
+        if relative:
+            d = depth_frames[..., :3].float().mean(-1, keepdim=True).permute(0, 3, 1, 2)
+            d = F.interpolate(d, size=(h, w), mode="bilinear", align_corners=False)[:, 0].clamp(0, 1)
+            d = d if near_is_bright else 1.0 - d
+            zs = d.cpu().numpy().astype(np.float64)
+        else:
+            zs = np.asarray(_depth_map_for_solve(depth, w, h), dtype=np.float64)[None]
+        matte = None
+        if subject_matte is not None:
+            mm = subject_matte if subject_matte.dim() == 3 else subject_matte.unsqueeze(0)
+            mm = F.interpolate(mm.float().unsqueeze(1), size=(h, w), mode="bilinear",
+                               align_corners=False)[:, 0].clamp(0, 1)
+            matte = mm.cpu().numpy()
+
+        def z_at(i):
+            return zs[min(i, zs.shape[0] - 1)]
+
+        def m_at(i):
+            return None if matte is None else matte[min(i, matte.shape[0] - 1)]
+
+        def finite(z):
+            return np.isfinite(z) & ((z > 1e-4) if not relative else True)
+
+        def pick(i, which):
+            """FG / BG focus value from frame i's depth (and subject matte)."""
+            z, m = z_at(i), m_at(i)
+            fin = finite(z)
+            if m is not None and (m > 0.5).sum() > 50:
+                sel = fin & ((m > 0.5) if which == "fg" else (m < 0.1))
+            else:
+                sel = fin
+            vals = z[sel] if sel.any() else z[fin]
+            if not vals.size:
+                return 0.5 if relative else 5.0
+            # disparity: near = high values; metric: near = low values
+            q = (90 if relative else 10) if which == "fg" else (10 if relative else 90)
+            return float(np.percentile(vals, q))
+
+        def median(i):
+            z = z_at(i)
+            vals = z[finite(z)]
+            return float(np.median(vals)) if vals.size else (0.5 if relative else 5.0)
+
+        if focus_mode == "fg -> bg":
+            f_a, f_b = pick(0, "fg"), pick(n - 1, "bg")
+        elif focus_mode == "bg -> fg":
+            f_a, f_b = pick(0, "bg"), pick(n - 1, "fg")
+        else:
+            f_a = float(focus_distance_m) if float(focus_distance_m) > 0 else median(0)
+            f_b = float(focus_end) if float(focus_end) > 0 else f_a
+        r0 = int(rack_start_frame)
+        r1 = int(rack_end_frame) if int(rack_end_frame) > 0 else n - 1
+
+        def focus_at(i):
+            if r1 <= r0:
+                t = 1.0 if i > r0 else 0.0
+            else:
+                t = min(1.0, max(0.0, (i - r0) / float(r1 - r0)))
+            if ease:
+                t = t * t * (3 - 2 * t)
+            return f_a + (f_b - f_a) * t
+
+        def coc_for(z, f):
+            return (coc_from_disparity(z, f, strength_px) if relative
+                    else coc_field(z, max(f, 1e-3), strength_px))
+
         frames, cocs = [], []
-        for i in range(image.shape[0]):
-            f, coc = defocus_plate(image[i].detach().cpu().numpy(), z,
-                                   focus_distance_m=focus,
-                                   strength_px=float(strength_px),
-                                   levels=int(levels))
-            frames.append(f)
+        for i in range(n):
+            img = image[i].detach().cpu().numpy()
+            coc = coc_for(z_at(i), focus_at(i))
+            m = m_at(i)
+            if m is None:
+                out, coc = defocus_with_coc(img, coc, levels=int(levels))
+            else:
+                out, coc = _defocus_edge_safe(img, coc, m, int(levels))
+            frames.append(out)
             cocs.append(coc)
-        out = torch.from_numpy(np.stack(frames, axis=0))
-        coc = cocs[0]
-        cmax = float(coc.max()) or 1.0
-        coc_rgb = np.repeat((coc / cmax)[..., None], 3, axis=-1).astype(np.float32)
-        preview = torch.from_numpy(coc_rgb).unsqueeze(0)
-        metric = "metric" if getattr(depth, "is_metric", False) else "RELATIVE (unitless!)"
-        report = (f"AtlasDefocus: focus {focus:.2f} m ({metric} depth, "
-                  f"{getattr(depth, 'model_id', '?')}), strength {float(strength_px):g} px, "
-                  f"{int(levels)} levels, max CoC {float(coc.max()):.1f} px. "
-                  "Gather-style: expect slight foreground edge bleed at strong settings.")
-        return (out, preview, report)
+        out = torch.from_numpy(np.stack(frames, axis=0).astype(np.float32))
+        coc_all = np.stack(cocs, axis=0).astype(np.float32)
+        cmax = float(coc_all.max()) or 1.0
+        preview = torch.from_numpy(np.repeat((coc_all[0] / cmax)[..., None], 3, -1)).unsqueeze(0)
+        coc_mask = torch.from_numpy(np.clip(coc_all / 64.0, 0.0, 1.0))
+        kind = ("relative depth frames" if relative else
+                ("metric" if getattr(depth, "is_metric", False) else "RELATIVE (unitless!)") + " depth")
+        rack = (f"rack {f_a:.3g} -> {f_b:.3g} over frames {r0}-{r1}" if f_b != f_a else f"focus {f_a:.3g}")
+        report = (f"AtlasDefocus: {kind}, {rack} ({focus_mode}), strength {float(strength_px):g} px, "
+                  f"{int(levels)} levels, max CoC {cmax:.1f} px; "
+                  + ("edge-safe with subject matte." if matte is not None
+                     else "gather: slight FG edge bleed at strong settings."))
+        return (out, preview, report, coc_mask)
+
+
+def _defocus_edge_safe(img, coc, m, levels):
+    """Fill the BG behind the subject, blur BG and subject apart, lay the
+    subject (premultiplied, its matte blurred with it) back over the BG."""
+    import numpy as np
+    import torch
+    from atlas_camera.plate.comp import grow, pushpull_fill
+    from atlas_camera.plate.defocus import defocus_with_coc
+    m = np.clip(np.asarray(m, np.float32), 0, 1)
+    mt = torch.from_numpy(m)[None]
+    hole = grow((mt > 0.5).float(), 3)
+    bg_img = pushpull_fill(torch.from_numpy(np.asarray(img, np.float32))[None], hole)[0].numpy()
+    bg_coc = pushpull_fill(torch.from_numpy(np.asarray(coc, np.float32))[None, ..., None], hole)[0, ..., 0].numpy()
+    bg, _ = defocus_with_coc(bg_img, bg_coc, levels=levels)
+    sel = m > 0.5
+    fg_c = float(np.median(coc[sel])) if sel.any() else 0.0
+    fg_coc = np.where(sel, coc, fg_c)
+    # premultiplied subject and its matte blurred with the SAME field: the
+    # matte spreads exactly as far as the subject's colour does
+    fg_pm, _ = defocus_with_coc(np.asarray(img, np.float32) * m[..., None], fg_coc, levels=levels)
+    a, _ = defocus_with_coc(m, fg_coc, levels=levels)
+    a = np.clip(a, 0, 1)
+    out = fg_pm + bg * (1.0 - a[..., None])
+    coc_out = np.where(sel, coc, bg_coc)
+    return out.astype(np.float32), coc_out.astype(np.float32)
 
 
 class AtlasApplyLUT:

@@ -577,10 +577,31 @@ class AtlasInpaintCrop:
                                "spent almost entirely on the hole → maximum detail, but little "
                                "surrounding texture to sample. Wide (256+) = more context, "
                                "softer fill. 128 is a good 4K-plate default."}),
+                # Comp Kit 2026-11-28 (appended last so saved graphs keep their values).
+                "bbox_mode": (["union", "first", "track", "stabilize"], {"default": "union",
+                    "tooltip": "union: one box covering the mask on EVERY frame (video). first: frame 0 "
+                               "only (the old behaviour). track: a fixed-size window that FOLLOWS the "
+                               "subject frame by frame (whole-pixel moves, smoothed); stitch nodes paste each "
+                               "frame back in place. stabilize: follows AND rescales, so the subject keeps one "
+                               "size in every crop frame (a far runner is magnified to their near size); "
+                               "bilinear resampling both ways. Identical for stills."}),
+                "align": (["64", "32", "8"], {"default": "64",
+                    "tooltip": "Snap the crop to this multiple: 64 for SD-family, 32 for LTX."}),
+                "prefill": (["off", "pushpull"], {"default": "off",
+                    "tooltip": "pushpull: fill the masked pixels of the crop smoothly from their "
+                               "surroundings, so a generative model sees a neutral hole, not the object."}),
+                "track_smooth_frames": ("INT", {"default": 9, "min": 1, "max": 99, "step": 2,
+                    "tooltip": "track mode: smooth the window's path over this many frames (no jitter)."}),
+                "stabilize_margin_pct": ("FLOAT", {"default": 30.0, "min": 0.0, "max": 500.0, "step": 1.0,
+                    "tooltip": "stabilize mode: context round the subject, % of its stabilised size per side."}),
+                "stabilize_blur_sigma": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 64.0, "step": 0.5,
+                    "tooltip": "stabilize mode: blur the mask before taking its box, so stray pixels are "
+                               "ignored. 0 = off."}),
             },
         }
 
-    def crop(self, image, mask, context_pad_px=128):
+    def crop(self, image, mask, context_pad_px=128, bbox_mode="union", align="64", prefill="off",
+             track_smooth_frames=9, stabilize_margin_pct=30.0, stabilize_blur_sigma=6.0):
         torch = _require_torch()
         import torch.nn.functional as F
 
@@ -588,7 +609,45 @@ class AtlasInpaintCrop:
         m = mask if mask.dim() == 3 else mask.unsqueeze(0)
         if tuple(m.shape[1:]) != (h, w):
             m = F.interpolate(m.unsqueeze(1).float(), size=(h, w), mode="nearest").squeeze(1)
-        hot = m[0] > 0.5
+        step = int(align) if str(align) in ("64", "32", "8") else 64
+        if bbox_mode == "stabilize" and bool((m > 0.5).any()):
+            # Position + scale stabilised crop (after cinestyle Spatial Stabilize, MIT): the subject keeps one
+            # size in every frame. The region carries the per-frame centre + scale for the way back.
+            from atlas_camera.plate.comp import stabilize_gather, stabilize_geometry
+            n = max(int(image.shape[0]), int(m.shape[0]))
+            if m.shape[0] != n:
+                m = m[torch.clamp(torch.arange(n, device=m.device), max=m.shape[0] - 1)]
+            geo = stabilize_geometry(m, margin_pct=float(stabilize_margin_pct), align=step,
+                                     smooth=int(track_smooth_frames), blur_sigma=float(stabilize_blur_sigma))
+            crop_img = stabilize_gather(image, geo)
+            crop_m = stabilize_gather(m.float(), geo).clamp(0, 1)
+            if prefill == "pushpull":
+                from atlas_camera.plate.comp import pushpull_fill
+                crop_img = pushpull_fill(crop_img, crop_m).to(image.dtype)
+            region = {"x0": 0, "y0": 0, "x1": geo["crop_w"], "y1": geo["crop_h"], "width": w, "height": h,
+                      "mode": "stabilize", **geo}
+            return (crop_img, crop_m, region)
+        if bbox_mode == "track" and bool((m > 0.5).any()):
+            # Tracking window (after cinestyle Spatial Stabilize, MIT):
+            # fixed size, whole-pixel offsets per frame, path smoothed.
+            from atlas_camera.plate.comp import gather_crops, track_windows
+            n = max(int(image.shape[0]), int(m.shape[0]))
+            if m.shape[0] != n:
+                m = m[torch.clamp(torch.arange(n, device=m.device), max=m.shape[0] - 1)]
+            cw, ch, offs = track_windows(m, pad=max(0, int(context_pad_px)), align=step,
+                                         smooth=int(track_smooth_frames))
+            crop_img = gather_crops(image, offs, cw, ch)
+            crop_m = gather_crops(m, offs, cw, ch)
+            if prefill == "pushpull":
+                from atlas_camera.plate.comp import pushpull_fill
+                crop_img = pushpull_fill(crop_img, crop_m).to(image.dtype)
+            x0, y0 = offs[0]
+            region = {"x0": x0, "y0": y0, "x1": x0 + cw, "y1": y0 + ch, "width": w, "height": h,
+                      "frames": [[int(a), int(b)] for a, b in offs]}
+            return (crop_img, crop_m, region)
+        # union over every frame (video), or frame 0 only -- the old behaviour,
+        # which cropped a moving subject out of its own box after frame 0.
+        hot = (m[0] > 0.5) if bbox_mode == "first" else (m > 0.5).any(0)
         ys, xs = torch.nonzero(hot, as_tuple=True)
         if len(ys) == 0:
             # Empty mask: nothing to inpaint — pass through, full-frame region.
@@ -608,10 +667,18 @@ class AtlasInpaintCrop:
         # outward (more context, never less), shifted inward at frame borders;
         # an image smaller than the aligned span falls back to its largest
         # 8-multiple, which keeps the latent grid even.
-        y0, y1 = _align_span(y0, y1, h, 64)
-        x0, x1 = _align_span(x0, x1, w, 64)
+        y0, y1 = _align_span(y0, y1, h, step)
+        x0, x1 = _align_span(x0, x1, w, step)
         region = {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "width": w, "height": h}
-        return (image[:, y0:y1, x0:x1, :], m[:, y0:y1, x0:x1], region)
+        crop_img = image[:, y0:y1, x0:x1, :]
+        crop_m = m[:, y0:y1, x0:x1]
+        if prefill == "pushpull":
+            from atlas_camera.plate.comp import pushpull_fill
+            n = crop_img.shape[0]
+            cm = crop_m if crop_m.shape[0] == n else crop_m[
+                torch.clamp(torch.arange(n, device=crop_m.device), max=crop_m.shape[0] - 1)]
+            crop_img = pushpull_fill(crop_img, cm).to(image.dtype)
+        return (crop_img, crop_m, region)
 
 
 class AtlasInpaintStitch:
@@ -662,6 +729,12 @@ class AtlasInpaintStitch:
         if tuple(crop.shape[1:3]) != (rh, rw):
             crop = F.interpolate(crop.permute(0, 3, 1, 2), size=(rh, rw),
                                  mode="bilinear", align_corners=False).permute(0, 2, 3, 1)
+        if crop_region.get("mode") == "stabilize":
+            return (self._stitch_stabilized(original_image, inpainted_crop, crop_region, mask, feather_px),)
+        if crop_region.get("frames"):
+            # Tracked crop (AtlasInpaintCrop bbox_mode=track): each frame
+            # goes back to its own window position.
+            return (self._stitch_tracked(original_image, crop, crop_region, mask, feather_px),)
         out = original_image.clone()
         if mask is None:
             out[:, y0:y1, x0:x1, :] = crop.to(out.dtype)
@@ -678,6 +751,75 @@ class AtlasInpaintStitch:
         region_orig = out[:, y0:y1, x0:x1, :]
         out[:, y0:y1, x0:x1, :] = region_orig * (1.0 - m) + crop.to(out.dtype) * m
         return (out,)
+
+    @staticmethod
+    def _stitch_stabilized(original_image, crop, crop_region, mask, feather_px):
+        """bbox_mode=stabilize: inverse-warp each processed crop frame back. ``mask`` may be crop-sized (the crop
+        node's cropped_mask) or full-frame; without one the whole crop goes back."""
+        import torch
+        import torch.nn.functional as F
+        from atlas_camera.plate.comp import over, stabilize_gather, stabilize_scatter
+
+        n = len(crop_region["scales"])
+
+        def idx(x):
+            return x[torch.clamp(torch.arange(n, device=x.device), max=x.shape[0] - 1)] if x.shape[0] != n else x
+
+        orig = idx(original_image)
+        h, w = int(orig.shape[1]), int(orig.shape[2])
+        ch, cw = int(crop_region["crop_h"]), int(crop_region["crop_w"])
+        crop = idx(crop)[..., :3].float()
+        if tuple(crop.shape[1:3]) != (ch, cw):
+            crop = F.interpolate(crop.permute(0, 3, 1, 2), size=(ch, cw), mode="bilinear",
+                                 align_corners=False).permute(0, 2, 3, 1)
+        if mask is None:
+            a = torch.ones((n, ch, cw), device=crop.device)
+        else:
+            m = idx(mask if mask.dim() == 3 else mask.unsqueeze(0)).float()
+            if tuple(m.shape[1:]) == (ch, cw):
+                a = m
+            else:
+                if tuple(m.shape[1:]) != (h, w):
+                    m = F.interpolate(m.unsqueeze(1), size=(h, w), mode="nearest").squeeze(1)
+                a = stabilize_gather(m, crop_region)
+        if feather_px and int(feather_px) > 0:
+            k = int(feather_px) * 2 + 1
+            a = F.avg_pool2d(F.pad(a.unsqueeze(1), (k // 2,) * 4, mode="replicate"), k, stride=1).squeeze(1)
+        rgb, al = stabilize_scatter(crop, a.clamp(0, 1), crop_region, h, w)
+        base = orig[..., :3].float()
+        out = over(rgb.to(base.device), al.to(base.device), base)
+        out = torch.where(al.to(base.device).unsqueeze(-1) > 0, out, base)   # plate exact outside
+        if orig.shape[-1] > 3:
+            out = torch.cat([out, orig[..., 3:].float()], -1)
+        return out.to(orig.dtype)
+
+    @staticmethod
+    def _stitch_tracked(original_image, crop, crop_region, mask, feather_px):
+        import torch
+        import torch.nn.functional as F
+        from atlas_camera.plate.comp import gather_crops, region_offsets, scatter_crops
+
+        n = max(int(original_image.shape[0]), int(crop.shape[0]))
+        orig = original_image
+        if orig.shape[0] != n:
+            orig = orig[torch.clamp(torch.arange(n, device=orig.device), max=orig.shape[0] - 1)]
+        offs = region_offsets(crop_region, n)
+        ch, cw = int(crop.shape[1]), int(crop.shape[2])
+        if crop.shape[0] != n:
+            crop = crop[torch.clamp(torch.arange(n, device=crop.device), max=crop.shape[0] - 1)]
+        if mask is None:
+            return scatter_crops(orig, crop, offs)
+        h, w = int(orig.shape[1]), int(orig.shape[2])
+        m = mask if mask.dim() == 3 else mask.unsqueeze(0)
+        if tuple(m.shape[1:]) != (h, w):
+            m = F.interpolate(m.unsqueeze(1).float(), size=(h, w), mode="nearest").squeeze(1)
+        mc = gather_crops(m.float(), offs, cw, ch).unsqueeze(1)
+        if feather_px and int(feather_px) > 0:
+            k = int(feather_px) * 2 + 1
+            mc = F.avg_pool2d(F.pad(mc, (k // 2,) * 4, mode="replicate"), k, stride=1)
+        mc = mc.squeeze(1).unsqueeze(-1).clamp(0, 1)
+        base = gather_crops(orig, offs, cw, ch)
+        return scatter_crops(orig, base * (1.0 - mc) + crop.to(orig.dtype) * mc, offs)
 
 
 class AtlasSDXLInpaint:

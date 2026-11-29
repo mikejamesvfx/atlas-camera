@@ -49,6 +49,26 @@ and the whole `[neural]` tier are permissive (Apache / BSD / MIT).
 | big-lama.pt weights | LaMa inpaint weights | Apache-2.0 | ✅ |
 | three.js r185 | Blockout viewport | MIT | **vendored** (`atlas_camera/comfy/web/lib/atlas-three.bundle.js`, built from `ui/`'s pinned dependency) |
 
+## Ported code (MIT, adapted into Atlas Camera, credited in the source)
+
+The Comp Kit (2026-11-28) adapts a few MIT-licensed algorithms. Each source
+file names its origin; the upstream MIT terms require keeping the copyright
+notices, reproduced here.
+
+| Upstream | Adapted into | License |
+|---|---|---|
+| [ComfyUI-Mickmumpitz-Nodes](https://github.com/mickmumpitz/ComfyUI-Mickmumpitz-Nodes) `comp/grade_match.py`, `comp/regrain.py`, `comp/plate_comp.py` (© 2025 MickMumpitz) | `atlas_camera/plate/comp.py` grade match, regrain (spatial measure), changed-region growth | MIT |
+| [cinestyle](https://github.com/chflame163/ComfyUI_CineStyle) `mask_grow.py`, `spatial_stabilize.py` (© 2026 chflame163) | `plate/comp.py` exact disk grow (span decomposition), tracking crop windows (endpoint-preserving smoothing), position + scale stabilised crops (anchor = largest box, sqrt area ratio). Algorithms only; none of cinestyle's vendored model code | MIT |
+| atlas-vfx (© 2026 Miike James Burns) `layers/node_alpha_prep.py`, `node_alpha_return.py`, `platelock/core/exr.py`, `platelock/core/fill.py`, `camera_side/nuke_text.py` | `plate/comp.py`, `plate/exr_lite.py`, `plate/nuke_text.py` | MIT (same author) |
+
+Optional Comp Kit graph-level packs (user-installed, not vendored): cinestyle
+`CS Video Segment (SAM3.1 / SeC)` for tracked video masks, Mickmumpitz
+`Plate Align` for sub-pixel re-registration. cinestyle's MatAnyone2 / ProPainterX /
+VideoMaMa wrappers carry non-commercial or missing upstream licences and are
+not used by any Atlas workflow. Models the Comp Kit workflows call (LTX-2.x
+IC-LoRAs: LTX Community License, paid above $10M revenue; Qwen Image Edit
+2511 and LoRAs: see each model card) are user-downloaded.
+
 ## ComfyUI core models (driven by Atlas nodes, user-downloaded)
 
 These run through ComfyUI's own nodes (V135+), not through Atlas code: Atlas nodes

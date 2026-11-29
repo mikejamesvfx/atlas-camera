@@ -414,7 +414,13 @@
       ],
       "type": "AtlasInpaintCrop",
       "widgets_values": [
-        128
+        128,
+        "union",
+        "64",
+        "off",
+        9,
+        30.0,
+        6.0
       ]
     },
     {
@@ -866,7 +872,13 @@
       ],
       "type": "AtlasInpaintCrop",
       "widgets_values": [
-        128
+        128,
+        "union",
+        "64",
+        "off",
+        9,
+        30.0,
+        6.0
       ]
     },
     {

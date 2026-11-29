@@ -56,15 +56,36 @@ def defocus_plate(
     levels: int = 6,
 ):
     """Depth-defocus a HxWxC float plate. Returns (float32 image, coc float32)."""
+    coc = coc_field(depth_m, focus_distance_m, strength_px)
+    if float(strength_px) <= 0.0:
+        np = _require_numpy()
+        return np.asarray(image, dtype=np.float32), coc.astype(np.float32)
+    return defocus_with_coc(image, coc, levels=levels)
+
+
+def coc_from_disparity(disparity, focus_disparity: float, strength_px: float):
+    """CoC (px) from RELATIVE inverse depth (0-1, bright = near), e.g. Depth
+    Anything. The thin lens is linear in disparity -- coc = k*S*|1/S - 1/z| --
+    so the CoC is ``strength_px * |d - d_focus|``, capped like coc_field."""
+    np = _require_numpy()
+    d = np.asarray(disparity, dtype=np.float64)
+    k = max(float(strength_px), 0.0)
+    coc = k * np.abs(d - float(focus_disparity))
+    coc = np.where(np.isfinite(d), coc, k)
+    return np.clip(coc, 0.0, _FOREGROUND_COC_CAP * k)
+
+
+def defocus_with_coc(image, coc, *, levels: int = 6):
+    """Layered-gather defocus of a HxWxC plate by an explicit CoC field (px)."""
     np = _require_numpy()
     from atlas_camera.plate.deband import _box_blur_2d
 
     img = np.asarray(image, dtype=np.float64)
     chan = img if img.ndim == 3 else img[..., None]
-    coc = coc_field(depth_m, focus_distance_m, strength_px)
+    coc = np.asarray(coc, dtype=np.float64)
     if coc.shape != chan.shape[:2]:
         raise ValueError(f"depth {coc.shape} vs image {chan.shape[:2]} shape mismatch")
-    if float(strength_px) <= 0.0 or float(coc.max()) < 0.25:
+    if float(coc.max()) < 0.25:
         out = img.astype(np.float32)
         return out, coc.astype(np.float32)
 
