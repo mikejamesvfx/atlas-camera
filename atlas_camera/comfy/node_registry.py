@@ -508,6 +508,43 @@ from atlas_camera.comfy.nodes_director import AtlasDirectorTake
 NODE_CLASS_MAPPINGS["AtlasDirectorTake"] = AtlasDirectorTake
 NODE_DISPLAY_NAME_MAPPINGS["AtlasDirectorTake"] = "Atlas Director Take 🎬"
 
+# 2026-11-28 Comp Kit: the comp glue around vanilla LTX / Qwen generation --
+# LTX fit/unfit, production mattes, plate return (grade match + regrain),
+# Nuke-placed RGBA patch EXRs. Maths in plate/comp.py + plate/exr_lite.py.
+from atlas_camera.comfy.nodes_comp import (
+    AtlasLTXFit, AtlasLTXUnfit, AtlasMatteRefine, AtlasPatchWrite, AtlasPlateReturn, AtlasTrackSummary,
+)
+
+NODE_CLASS_MAPPINGS["AtlasLTXFit"] = AtlasLTXFit
+NODE_CLASS_MAPPINGS["AtlasLTXUnfit"] = AtlasLTXUnfit
+NODE_CLASS_MAPPINGS["AtlasMatteRefine"] = AtlasMatteRefine
+NODE_CLASS_MAPPINGS["AtlasPlateReturn"] = AtlasPlateReturn
+NODE_CLASS_MAPPINGS["AtlasPatchWrite"] = AtlasPatchWrite
+NODE_CLASS_MAPPINGS["AtlasTrackSummary"] = AtlasTrackSummary
+NODE_DISPLAY_NAME_MAPPINGS["AtlasLTXFit"] = "Atlas LTX Fit 📐"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasLTXUnfit"] = "Atlas LTX Unfit 📐"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasMatteRefine"] = "Atlas Matte Refine 🎭"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasPlateReturn"] = "Atlas Plate Return 🧩"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasPatchWrite"] = "Atlas Patch Write 📤"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasTrackSummary"] = "Atlas Track Summary 🧑‍🤝‍🧑"
+
+# 2026-11-30 Conform: an AI movie pinned back onto the real plate it was made from (ground warp), and the
+# AI-changed person back onto the actor (subject warp).
+from atlas_camera.comfy.nodes_conform import (
+    AtlasConformMatch, AtlasConformWarp, AtlasDWPoseLoader, AtlasSTMapWrite, AtlasSubjectConform,
+)
+
+NODE_CLASS_MAPPINGS["AtlasConformMatch"] = AtlasConformMatch
+NODE_CLASS_MAPPINGS["AtlasConformWarp"] = AtlasConformWarp
+NODE_CLASS_MAPPINGS["AtlasDWPoseLoader"] = AtlasDWPoseLoader
+NODE_CLASS_MAPPINGS["AtlasSubjectConform"] = AtlasSubjectConform
+NODE_CLASS_MAPPINGS["AtlasSTMapWrite"] = AtlasSTMapWrite
+NODE_DISPLAY_NAME_MAPPINGS["AtlasConformMatch"] = "Atlas Conform Match 🎯"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasConformWarp"] = "Atlas Conform Warp 🎯"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasDWPoseLoader"] = "Atlas DWPose Loader 🧍"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasSubjectConform"] = "Atlas Subject Conform 🧍"
+NODE_DISPLAY_NAME_MAPPINGS["AtlasSTMapWrite"] = "Atlas ST Map Write 📤"
+
 
 from atlas_camera.comfy.nodes_hidden_volume import AtlasLoadHiddenVolume
 from atlas_camera.comfy.nodes_agent import AtlasAgentHandoff
@@ -706,6 +743,14 @@ _MENU_FOLDERS = {
     "Atlas/11 · Evidence Plate": (
         "AtlasOpenRealPlate", "AtlasReadLockedPlatePlan", "AtlasRecordPlateAttempt",
         "AtlasRealPlateToScene", "AtlasCardMask",
+    ),
+    "Atlas/12 · Comp": (
+        "AtlasLTXFit", "AtlasLTXUnfit", "AtlasMatteRefine", "AtlasPlateReturn",
+        "AtlasPatchWrite", "AtlasTrackSummary",
+    ),
+    "Atlas/13 · Conform": (
+        "AtlasConformMatch", "AtlasConformWarp", "AtlasDWPoseLoader", "AtlasSubjectConform",
+        "AtlasSTMapWrite",
     ),
     # Every gated tier lands here: experimental, legacy, and iOS. They only
     # appear in the menu when their flag registers them, but carry the folder

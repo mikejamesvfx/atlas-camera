@@ -174,8 +174,8 @@ doctrine travels with the tools:
 
 ```
 1. atlas_health
-     → {"ok": true, "atlas_nodes": 141, "experimental_registered": true, ...}
-        (131 standard + 10 experimental when ATLAS_EXPERIMENTAL=1; 131 without.
+     → {"ok": true, "atlas_nodes": 152, "experimental_registered": true, ...}
+        (142 standard + 10 experimental when ATLAS_EXPERIMENTAL=1; 142 without.
          ATLAS_LEGACY_NODES and ATLAS_IOS add 2 each on top.)
 
 2. read atlas://calibration        (agent now knows the doctrine)

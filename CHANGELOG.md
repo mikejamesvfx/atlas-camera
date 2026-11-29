@@ -12,8 +12,72 @@ so their notes ship together here. A foreground object becomes a body you can wa
 (hidden side inferred, and labelled so), LTX-2.5 HDR comes out as a half-float ACEScg EXR at full 8K plate resolution, the
 layered scene opens in ComfyUI's own 3D tools, generated moves get measured conditioning and
 an adherence score a frozen clip can't game, and the menu reads as the pipeline. Registered
-surface: **131 standard + 10 experimental + 2 legacy + 2 iOS = 145**. Every existing node
+surface: **142 standard + 10 experimental + 2 legacy + 2 iOS = 156**. Every existing node
 key is byte-identical, so saved graphs still load.
+
+### Conform to plate (2026-11-30)
+
+An AI movie made from a real plate (a video-to-video edit, a crowd swap, an
+image-to-video from one of its frames) pinned back onto that plate, and the
+person the AI changed pinned back onto the actor. Five new nodes in a new menu
+folder **Atlas/13 · Conform**, **+5 standard (137 → 142, total 156)**, no new pip
+dependencies (scipy and opencv, as ComfyUI already has; DWPose from
+comfyui_controlnet_aux). See `docs/CONFORM.md`.
+
+- `AtlasConformMatch` / `AtlasConformWarp`: finds the plate frame the movie
+  starts on, fits each AI frame's homography onto its plate twin on static
+  ground (SIFT, MAGSAC 1.5 px), and warps the movie into the real camera at
+  full size. Live: 81 of 81 frames at 0.08 px.
+- `AtlasDWPoseLoader` + `AtlasSubjectConform`: 133 whole-body points on actor and
+  AI person, similarity plus thin-plate spline, only the AI person's pixels
+  move, the hole is filled from the plate, and a re-detection gate keeps the
+  ground-only frame when the warp would be worse. Live: face 8.4 → 0.9 px,
+  body 11.8 → 3.1 px.
+- `AtlasSTMapWrite`: the person warp as 32-bit ST map EXRs (t up, A = where the
+  person lands) for Nuke / Natron STMap.
+- Workflows (flat and one subgraph) from `tools/build_conform_workflow.py` into
+  `docs/conform/`.
+- Comp Kit follow-ups: `AtlasMatteRefine`'s `islands_px` / `hold_ends` widgets
+  moved to the end so saved graphs keep their widget positions; the world-plate
+  prototype workflow topped up for `AtlasInpaintCrop`'s new widgets.
+
+### Comp Kit (2026-11-28)
+
+Nuke-ready comp passes around vanilla LTX / Qwen generation, for a compositor's
+request list: mattes, paint out, window removal, matching relight, rack focus,
+clothing change, and patches with alphas. Six new nodes in a new menu folder
+**Atlas/12 · Comp**, **+6 standard (131 → 137, total 151)**, no new pip
+dependencies. See `docs/COMP_KIT.md`.
+
+- `AtlasTrackSummary`: ComfyUI core SAM3 video tracks to per-person boxes
+  (`atlas.tracks/1` JSON) for picking people in a crowd.
+
+- `AtlasLTXFit` / `AtlasLTXUnfit`: any still or clip into LTX-2.5's size and
+  frame rules and back (image or Alpha-Gen matte).
+- `AtlasMatteRefine`: coarse mask to production alpha (soft-inside-hard,
+  changed-region, exact grow, edge snap, feather, temporal).
+- `AtlasPlateReturn`: grade match + regrain + feathered paste, so a render sits
+  in the plate.
+- `AtlasPatchWrite`: premultiplied RGBA EXR whose dataWindow places the patch
+  in Nuke, plus `.json`, `.nk` and a Script Editor builder. Pure-Python EXR.
+- `AtlasInpaintCrop`: new `bbox_mode` (**union is the new default**: the old
+  behaviour cropped every frame with frame 0's box; `first` keeps it), `track`
+  (a window that follows the subject), `align`, `prefill`, `track_smooth_frames`.
+  `AtlasInpaintStitch` pastes tracked crops back per frame.
+  2026-11-29: `bbox_mode` **stabilize** follows AND rescales, so the subject keeps
+  one size in every crop frame (a far runner reaches the model at their near
+  size; after cinestyle Spatial Stabilize, plus a clamp that keeps a fast,
+  magnified subject inside the crop); widgets `stabilize_margin_pct`,
+  `stabilize_blur_sigma`. `AtlasPlateReturn` and `AtlasInpaintStitch` undo it.
+- `AtlasMatteRefine` 2026-11-29: `islands_px` (keep the largest blob and blobs
+  near it; drop a tracker's stray islands) and `hold_ends` (empty frames at the
+  ends of a per-person window hold the nearest masks, grown as they go out).
+- `AtlasDefocus`: rack focus from per-frame relative depth, fg/bg presets from a
+  subject matte, edge-safe compositing, and a `coc` output. `depth` is now
+  optional (wire it or `depth_frames`).
+
+All new widgets are appended last and every key is byte-identical, so saved
+graphs load unchanged.
 
 ### Landed as 0.8.3 (branch cut 2026-08-14, never published)
 
