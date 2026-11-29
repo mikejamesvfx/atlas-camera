@@ -239,7 +239,12 @@ def test_color_node_widget_order_is_frozen():
     from atlas_camera.comfy import nodes as N
     expected = {
         "AtlasGrade": (["image"], ["lift", "gamma", "gain", "saturation", "mix"]),
-        "AtlasDefocus": (["image", "depth"], ["focus_distance_m", "strength_px", "levels"]),
+        # Comp Kit 2026-11-28: `depth` moved required -> optional (a socket, so no
+        # widget shifts; old links still bind by name) so `depth_frames` can drive it.
+        # Widgets stay in order; the rack-focus widgets are appended.
+        "AtlasDefocus": (["image"], ["depth", "focus_distance_m", "strength_px", "levels",
+                                     "depth_frames", "subject_matte", "focus_mode", "focus_end",
+                                     "rack_start_frame", "rack_end_frame", "ease", "near_is_bright"]),
         "AtlasApplyLUT": (["image", "lut_path"], ["intensity"]),
     }
     for key, (req, opt) in expected.items():
@@ -263,7 +268,7 @@ def test_defocus_node_auto_focus_uses_median_depth():
     h, w = 16, 24
     z = np.concatenate([np.full((h, w // 2), 3.0), np.full((h, w - w // 2), 9.0)], axis=1)
     img = torch.rand(1, h, w, 3)
-    out, coc_preview, report = AtlasDefocus().defocus(img, _depth_result(z))
+    out, coc_preview, report, _coc = AtlasDefocus().defocus(img, _depth_result(z))
     assert out.shape == img.shape
     assert coc_preview.shape == (1, h, w, 3)
     assert "focus" in report and "metric" in report
@@ -274,7 +279,7 @@ def test_defocus_node_reports_relative_depth_loudly():
     torch = pytest.importorskip("torch")
     from atlas_camera.comfy.nodes import AtlasDefocus
     z = np.full((8, 8), 0.5)
-    _, _, report = AtlasDefocus().defocus(torch.rand(1, 8, 8, 3),
+    _, _, report, _ = AtlasDefocus().defocus(torch.rand(1, 8, 8, 3),
                                           _depth_result(z, is_metric=False))
     assert "RELATIVE" in report
 

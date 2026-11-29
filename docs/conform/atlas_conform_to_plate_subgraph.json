@@ -1,0 +1,1337 @@
+{
+ "id": "53a72bc1-540e-454f-88ce-97c70c0012fe",
+ "revision": 0,
+ "last_node_id": 43,
+ "last_link_id": 9,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "VHS_LoadVideoPath",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    360,
+    330
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "title": "AI movie (made from the plate)",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      1
+     ]
+    },
+    {
+     "name": "frame_count",
+     "type": "INT",
+     "links": null
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "links": null
+    },
+    {
+     "name": "video_info",
+     "type": "VHS_VIDEOINFO",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VHS_LoadVideoPath"
+   },
+   "widgets_values": {
+    "video": "X:/path/to/ai_movie.mp4",
+    "force_rate": 0,
+    "custom_width": 1920,
+    "custom_height": 1080,
+    "frame_load_cap": 0,
+    "skip_first_frames": 0,
+    "select_every_nth": 1,
+    "format": "None"
+   }
+  },
+  {
+   "id": 2,
+   "type": "VHS_LoadVideoPath",
+   "pos": [
+    0,
+    400
+   ],
+   "size": [
+    360,
+    330
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "title": "real plate",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      2
+     ]
+    },
+    {
+     "name": "frame_count",
+     "type": "INT",
+     "links": null
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "links": null
+    },
+    {
+     "name": "video_info",
+     "type": "VHS_VIDEOINFO",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VHS_LoadVideoPath"
+   },
+   "widgets_values": {
+    "video": "X:/path/to/real_plate.mp4",
+    "force_rate": 0,
+    "custom_width": 1920,
+    "custom_height": 1080,
+    "frame_load_cap": 0,
+    "skip_first_frames": 0,
+    "select_every_nth": 1,
+    "format": "None"
+   }
+  },
+  {
+   "id": 5,
+   "type": "a7c0f0e2-5c1e-4d6b-9a77-c0f0a11a7e13",
+   "pos": [
+    860,
+    0
+   ],
+   "size": [
+    340,
+    250
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "title": "Atlas · Conform to plate",
+   "inputs": [
+    {
+     "name": "ai_images",
+     "type": "IMAGE",
+     "link": 1
+    },
+    {
+     "name": "plate_images",
+     "type": "IMAGE",
+     "link": 2
+    },
+    {
+     "name": "anchor",
+     "type": "INT",
+     "widget": {
+      "name": "anchor"
+     },
+     "link": 6
+    },
+    {
+     "name": "pin_person",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "pin_person"
+     },
+     "link": 7
+    },
+    {
+     "name": "box",
+     "type": "STRING",
+     "widget": {
+      "name": "box"
+     },
+     "link": 8
+    },
+    {
+     "name": "work_width",
+     "type": "INT",
+     "widget": {
+      "name": "work_width"
+     },
+     "link": 9
+    }
+   ],
+   "outputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      3
+     ]
+    },
+    {
+     "name": "person",
+     "type": "MASK",
+     "links": []
+    },
+    {
+     "name": "stmap_path",
+     "type": "STRING",
+     "links": []
+    },
+    {
+     "name": "check",
+     "type": "IMAGE",
+     "links": [
+      4
+     ]
+    },
+    {
+     "name": "report",
+     "type": "STRING",
+     "links": [
+      5
+     ]
+    }
+   ],
+   "properties": {
+    "proxyWidgets": [],
+    "previewExposures": []
+   },
+   "widgets_values": [
+    -1,
+    true,
+    "",
+    1920
+   ]
+  },
+  {
+   "id": 20,
+   "type": "VHS_VideoCombine",
+   "pos": [
+    1300,
+    0
+   ],
+   "size": [
+    360,
+    640
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "title": "conformed movie",
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 3
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": null,
+     "shape": 7
+    },
+    {
+     "name": "meta_batch",
+     "type": "VHS_BatchManager",
+     "link": null,
+     "shape": 7
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Filenames",
+     "type": "VHS_FILENAMES",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VHS_VideoCombine"
+   },
+   "widgets_values": {
+    "frame_rate": 24,
+    "loop_count": 0,
+    "filename_prefix": "atlas_conform/shot/conformed",
+    "format": "video/h264-mp4",
+    "pix_fmt": "yuv420p",
+    "crf": 14,
+    "save_metadata": true,
+    "trim_to_audio": false,
+    "pingpong": false,
+    "save_output": true
+   }
+  },
+  {
+   "id": 21,
+   "type": "VHS_VideoCombine",
+   "pos": [
+    1700,
+    0
+   ],
+   "size": [
+    360,
+    640
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "title": "check: plate | ground | ground + person",
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 4
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": null,
+     "shape": 7
+    },
+    {
+     "name": "meta_batch",
+     "type": "VHS_BatchManager",
+     "link": null,
+     "shape": 7
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Filenames",
+     "type": "VHS_FILENAMES",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VHS_VideoCombine"
+   },
+   "widgets_values": {
+    "frame_rate": 24,
+    "loop_count": 0,
+    "filename_prefix": "atlas_conform/shot/check",
+    "format": "video/h264-mp4",
+    "pix_fmt": "yuv420p",
+    "crf": 14,
+    "save_metadata": true,
+    "trim_to_audio": false,
+    "pingpong": false,
+    "save_output": true
+   }
+  },
+  {
+   "id": 22,
+   "type": "PreviewAny",
+   "pos": [
+    1300,
+    700
+   ],
+   "size": [
+    760,
+    200
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 5
+    }
+   ],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "widgets_values": [],
+   "title": "subject report"
+  },
+  {
+   "id": 40,
+   "type": "PrimitiveInt",
+   "pos": [
+    460,
+    0
+   ],
+   "size": [
+    300,
+    82
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "title": "anchor (-1 = find it)",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "INT",
+     "type": "INT",
+     "links": [
+      6
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PrimitiveInt"
+   },
+   "widgets_values": [
+    -1,
+    "fixed"
+   ]
+  },
+  {
+   "id": 41,
+   "type": "PrimitiveBoolean",
+   "pos": [
+    460,
+    130
+   ],
+   "size": [
+    300,
+    82
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "title": "pin the person",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "BOOLEAN",
+     "type": "BOOLEAN",
+     "links": [
+      7
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PrimitiveBoolean"
+   },
+   "widgets_values": [
+    true
+   ]
+  },
+  {
+   "id": 42,
+   "type": "PrimitiveString",
+   "pos": [
+    460,
+    260
+   ],
+   "size": [
+    300,
+    82
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "title": "box x0, y0, x1, y1 (empty = auto)",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [
+      8
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PrimitiveString"
+   },
+   "widgets_values": [
+    ""
+   ]
+  },
+  {
+   "id": 43,
+   "type": "PrimitiveInt",
+   "pos": [
+    460,
+    390
+   ],
+   "size": [
+    300,
+    82
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "title": "work width (faces need the pixels)",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "INT",
+     "type": "INT",
+     "links": [
+      9
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PrimitiveInt"
+   },
+   "widgets_values": [
+    1920,
+    "fixed"
+   ]
+  },
+  {
+   "id": 30,
+   "type": "MarkdownNote",
+   "pos": [
+    -780,
+    0
+   ],
+   "size": [
+    720,
+    820
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "color": "#432",
+   "bgcolor": "#2b2118",
+   "widgets_values": [
+    "# Conform an AI movie back onto the plate\n\nTakes an AI movie that was made from a real plate and pins it back onto that plate. The camera first (a homography per frame on static ground), then the AI-changed person onto the actor (DWPose whole body, 133 points). Writes 32-bit ST map EXRs so the person warp can be redone in comp.\n\n**You give:** AI movie (made from the plate), the real plate\n\n**You get:** conformed movie, a check movie (plate | ground | ground + person), a report, ST map EXRs + json\n\n**Run it**\n1. Set both video paths. Keep custom_width 1920 and custom_height 1080 on both loaders for a 4K source (4K as float needs about 19 GB of RAM).\n2. anchor -1 finds the plate frame AI frame 0 came from. Set it if you know it.\n3. Leave pin the person on. Give a box (x0, y0, x1, y1 on the plate's first frame) if more than one person changed.\n4. Run.\n\n**Tips**\n- One person per node: chain a second Atlas Subject Conform with its own box.\n- If the AI changed nobody, the person step passes through and the report says why.\n- ST map EXRs: R = s, G = t (up), A = where the person lands. Apply them to the ground-conformed movie in comp.\n- No optical flow in the person warp: where the AI changed the pose the actor's ghost can show at the edge.\n\n*Menu: Atlas / 13 Conform. Groups run left to right: inputs, settings, engine, save.*"
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   5,
+   0,
+   "IMAGE"
+  ],
+  [
+   2,
+   2,
+   0,
+   5,
+   1,
+   "IMAGE"
+  ],
+  [
+   3,
+   5,
+   0,
+   20,
+   0,
+   "IMAGE"
+  ],
+  [
+   4,
+   5,
+   3,
+   21,
+   0,
+   "IMAGE"
+  ],
+  [
+   5,
+   5,
+   4,
+   22,
+   0,
+   "STRING"
+  ],
+  [
+   6,
+   40,
+   0,
+   5,
+   2,
+   "INT"
+  ],
+  [
+   7,
+   41,
+   0,
+   5,
+   3,
+   "BOOLEAN"
+  ],
+  [
+   8,
+   42,
+   0,
+   5,
+   4,
+   "STRING"
+  ],
+  [
+   9,
+   43,
+   0,
+   5,
+   5,
+   "INT"
+  ]
+ ],
+ "groups": [
+  {
+   "title": "0  READ ME",
+   "bounding": [
+    -800,
+    -60,
+    760,
+    900
+   ],
+   "color": "#432",
+   "font_size": 24,
+   "flags": {},
+   "id": 1
+  },
+  {
+   "title": "1  YOUR INPUTS",
+   "bounding": [
+    -20,
+    -60,
+    400,
+    810
+   ],
+   "color": "#8a5a1e",
+   "font_size": 24,
+   "flags": {},
+   "id": 2
+  },
+  {
+   "title": "2  SETTINGS",
+   "bounding": [
+    440,
+    -60,
+    340,
+    550
+   ],
+   "color": "#2a6a4a",
+   "font_size": 24,
+   "flags": {},
+   "id": 3
+  },
+  {
+   "title": "4-6  ENGINE (double-click to open)",
+   "bounding": [
+    840,
+    -60,
+    380,
+    330
+   ],
+   "color": "#3f5f8f",
+   "font_size": 24,
+   "flags": {},
+   "id": 4
+  },
+  {
+   "title": "7  FINISH + SAVE",
+   "bounding": [
+    1280,
+    -60,
+    800,
+    980
+   ],
+   "color": "#6a3a6a",
+   "font_size": 24,
+   "flags": {},
+   "id": 5
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.7,
+   "offset": [
+    40,
+    80
+   ]
+  }
+ },
+ "version": 0.4,
+ "definitions": {
+  "subgraphs": [
+   {
+    "id": "a7c0f0e2-5c1e-4d6b-9a77-c0f0a11a7e13",
+    "version": 1,
+    "state": {
+     "lastGroupId": 2,
+     "lastNodeId": 20,
+     "lastLinkId": 118,
+     "lastRerouteId": 0
+    },
+    "revision": 0,
+    "config": {},
+    "name": "Atlas · Conform to plate",
+    "inputNode": {
+     "id": -10,
+     "bounding": [
+      -340,
+      60,
+      160,
+      220
+     ]
+    },
+    "outputNode": {
+     "id": -20,
+     "bounding": [
+      1260,
+      60,
+      160,
+      190
+     ]
+    },
+    "inputs": [
+     {
+      "id": "3959c519-5855-5bf7-b684-52692c94fde7",
+      "name": "ai_images",
+      "type": "IMAGE",
+      "linkIds": [
+       100,
+       101
+      ],
+      "pos": [
+       100,
+       40
+      ]
+     },
+     {
+      "id": "dcd7582f-cd80-5c52-8719-15e0c92f0256",
+      "name": "plate_images",
+      "type": "IMAGE",
+      "linkIds": [
+       102,
+       103
+      ],
+      "pos": [
+       100,
+       70
+      ]
+     },
+     {
+      "id": "c9f2adfd-6388-56b6-a587-d003ce7ffe4a",
+      "name": "anchor",
+      "type": "INT",
+      "linkIds": [
+       104
+      ],
+      "pos": [
+       100,
+       100
+      ]
+     },
+     {
+      "id": "420885cd-05d1-5710-9aa2-0a2d4e703305",
+      "name": "pin_person",
+      "type": "BOOLEAN",
+      "linkIds": [
+       105
+      ],
+      "pos": [
+       100,
+       130
+      ]
+     },
+     {
+      "id": "ccf64744-143b-543e-a398-6b2b49c0bcf9",
+      "name": "box",
+      "type": "STRING",
+      "linkIds": [
+       106
+      ],
+      "pos": [
+       100,
+       160
+      ]
+     },
+     {
+      "id": "b71c7fb9-4638-530a-ab6d-6b0e400fe774",
+      "name": "work_width",
+      "type": "INT",
+      "linkIds": [
+       107
+      ],
+      "pos": [
+       100,
+       190
+      ]
+     }
+    ],
+    "outputs": [
+     {
+      "id": "001ea803-6633-5f85-bfa8-9956ae1f6335",
+      "name": "image",
+      "type": "IMAGE",
+      "linkIds": [
+       113
+      ],
+      "pos": [
+       1700,
+       40
+      ]
+     },
+     {
+      "id": "7bc89ba2-a0b5-5a83-9d7e-c4d88ab0c3b7",
+      "name": "person",
+      "type": "MASK",
+      "linkIds": [
+       114
+      ],
+      "pos": [
+       1700,
+       70
+      ]
+     },
+     {
+      "id": "2a453639-709f-586d-b0e2-8b784d27d772",
+      "name": "stmap_path",
+      "type": "STRING",
+      "linkIds": [
+       115
+      ],
+      "pos": [
+       1700,
+       100
+      ]
+     },
+     {
+      "id": "9fd7bbdc-e728-52d2-97cf-fc9e3ca74a79",
+      "name": "check",
+      "type": "IMAGE",
+      "linkIds": [
+       116
+      ],
+      "pos": [
+       1700,
+       130
+      ]
+     },
+     {
+      "id": "e6b2553b-ee43-54dc-a586-460369e1e38b",
+      "name": "report",
+      "type": "STRING",
+      "linkIds": [
+       117
+      ],
+      "pos": [
+       1700,
+       160
+      ]
+     }
+    ],
+    "widgets": [],
+    "nodes": [
+     {
+      "id": 10,
+      "type": "AtlasConformMatch",
+      "pos": [
+       0,
+       0
+      ],
+      "size": [
+       320,
+       110
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+       {
+        "name": "ai_images",
+        "type": "IMAGE",
+        "link": 100
+       },
+       {
+        "name": "plate_images",
+        "type": "IMAGE",
+        "link": 102
+       },
+       {
+        "name": "added_mask",
+        "type": "MASK",
+        "link": null,
+        "shape": 7
+       },
+       {
+        "name": "anchor",
+        "type": "INT",
+        "widget": {
+         "name": "anchor"
+        },
+        "link": 104
+       }
+      ],
+      "outputs": [
+       {
+        "name": "warps",
+        "type": "CONFORM_WARPS",
+        "links": [
+         108
+        ]
+       },
+       {
+        "name": "report",
+        "type": "STRING",
+        "links": []
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "AtlasConformMatch"
+      },
+      "widgets_values": [
+       -1,
+       1280
+      ],
+      "title": "match: AI frame 0 to its plate frame"
+     },
+     {
+      "id": 11,
+      "type": "AtlasConformWarp",
+      "pos": [
+       380,
+       0
+      ],
+      "size": [
+       320,
+       130
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+       {
+        "name": "ai_images",
+        "type": "IMAGE",
+        "link": 101
+       },
+       {
+        "name": "plate_images",
+        "type": "IMAGE",
+        "link": 103
+       },
+       {
+        "name": "warps",
+        "type": "CONFORM_WARPS",
+        "link": 108
+       }
+      ],
+      "outputs": [
+       {
+        "name": "image",
+        "type": "IMAGE",
+        "links": [
+         109
+        ]
+       },
+       {
+        "name": "valid",
+        "type": "MASK",
+        "links": []
+       },
+       {
+        "name": "plate",
+        "type": "IMAGE",
+        "links": [
+         110
+        ]
+       },
+       {
+        "name": "report",
+        "type": "STRING",
+        "links": []
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "AtlasConformWarp"
+      },
+      "widgets_values": [
+       "black"
+      ],
+      "title": "warp the AI movie into the plate camera"
+     },
+     {
+      "id": 12,
+      "type": "AtlasDWPoseLoader",
+      "pos": [
+       0,
+       380
+      ],
+      "size": [
+       320,
+       110
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+       {
+        "name": "dwpose",
+        "type": "ATLAS_DWPOSE",
+        "links": [
+         111
+        ]
+       },
+       {
+        "name": "info",
+        "type": "STRING",
+        "links": []
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "AtlasDWPoseLoader"
+      },
+      "widgets_values": [
+       "auto",
+       ""
+      ],
+      "title": "DWPose whole body"
+     },
+     {
+      "id": 13,
+      "type": "AtlasSubjectConform",
+      "pos": [
+       380,
+       380
+      ],
+      "size": [
+       340,
+       200
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+       {
+        "name": "ground_images",
+        "type": "IMAGE",
+        "link": 109
+       },
+       {
+        "name": "plate_images",
+        "type": "IMAGE",
+        "link": 110
+       },
+       {
+        "name": "dwpose",
+        "type": "ATLAS_DWPOSE",
+        "link": 111
+       },
+       {
+        "name": "enabled",
+        "type": "BOOLEAN",
+        "widget": {
+         "name": "enabled"
+        },
+        "link": 105
+       },
+       {
+        "name": "box",
+        "type": "STRING",
+        "widget": {
+         "name": "box"
+        },
+        "link": 106
+       },
+       {
+        "name": "work_width",
+        "type": "INT",
+        "widget": {
+         "name": "work_width"
+        },
+        "link": 107
+       }
+      ],
+      "outputs": [
+       {
+        "name": "image",
+        "type": "IMAGE",
+        "links": [
+         113
+        ]
+       },
+       {
+        "name": "person",
+        "type": "MASK",
+        "links": [
+         114
+        ]
+       },
+       {
+        "name": "stmap",
+        "type": "ATLAS_STMAP",
+        "links": [
+         112
+        ]
+       },
+       {
+        "name": "check",
+        "type": "IMAGE",
+        "links": [
+         116
+        ]
+       },
+       {
+        "name": "report",
+        "type": "STRING",
+        "links": [
+         117
+        ]
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "AtlasSubjectConform"
+      },
+      "widgets_values": [
+       true,
+       "",
+       1920
+      ],
+      "title": "pin the AI person onto the actor"
+     },
+     {
+      "id": 14,
+      "type": "AtlasSTMapWrite",
+      "pos": [
+       780,
+       380
+      ],
+      "size": [
+       320,
+       130
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+       {
+        "name": "stmap",
+        "type": "ATLAS_STMAP",
+        "link": 112
+       }
+      ],
+      "outputs": [
+       {
+        "name": "path",
+        "type": "STRING",
+        "links": [
+         115
+        ]
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "AtlasSTMapWrite"
+      },
+      "widgets_values": [
+       "atlas_conform/shot",
+       "subject_stmap",
+       1001
+      ],
+      "title": "write ST map EXRs"
+     }
+    ],
+    "groups": [
+     {
+      "title": "camera onto the plate",
+      "bounding": [
+       -20,
+       -60,
+       740,
+       230
+      ],
+      "color": "#3f5f8f",
+      "font_size": 24,
+      "flags": {},
+      "id": 1
+     },
+     {
+      "title": "person onto the actor",
+      "bounding": [
+       -20,
+       320,
+       1140,
+       300
+      ],
+      "color": "#3f5f8f",
+      "font_size": 24,
+      "flags": {},
+      "id": 2
+     }
+    ],
+    "links": [
+     {
+      "id": 100,
+      "origin_id": -10,
+      "origin_slot": 0,
+      "target_id": 10,
+      "target_slot": 0,
+      "type": "IMAGE"
+     },
+     {
+      "id": 101,
+      "origin_id": -10,
+      "origin_slot": 0,
+      "target_id": 11,
+      "target_slot": 0,
+      "type": "IMAGE"
+     },
+     {
+      "id": 102,
+      "origin_id": -10,
+      "origin_slot": 1,
+      "target_id": 10,
+      "target_slot": 1,
+      "type": "IMAGE"
+     },
+     {
+      "id": 103,
+      "origin_id": -10,
+      "origin_slot": 1,
+      "target_id": 11,
+      "target_slot": 1,
+      "type": "IMAGE"
+     },
+     {
+      "id": 104,
+      "origin_id": -10,
+      "origin_slot": 2,
+      "target_id": 10,
+      "target_slot": 3,
+      "type": "INT"
+     },
+     {
+      "id": 105,
+      "origin_id": -10,
+      "origin_slot": 3,
+      "target_id": 13,
+      "target_slot": 3,
+      "type": "BOOLEAN"
+     },
+     {
+      "id": 106,
+      "origin_id": -10,
+      "origin_slot": 4,
+      "target_id": 13,
+      "target_slot": 4,
+      "type": "STRING"
+     },
+     {
+      "id": 107,
+      "origin_id": -10,
+      "origin_slot": 5,
+      "target_id": 13,
+      "target_slot": 5,
+      "type": "INT"
+     },
+     {
+      "id": 108,
+      "origin_id": 10,
+      "origin_slot": 0,
+      "target_id": 11,
+      "target_slot": 2,
+      "type": "CONFORM_WARPS"
+     },
+     {
+      "id": 109,
+      "origin_id": 11,
+      "origin_slot": 0,
+      "target_id": 13,
+      "target_slot": 0,
+      "type": "IMAGE"
+     },
+     {
+      "id": 110,
+      "origin_id": 11,
+      "origin_slot": 2,
+      "target_id": 13,
+      "target_slot": 1,
+      "type": "IMAGE"
+     },
+     {
+      "id": 111,
+      "origin_id": 12,
+      "origin_slot": 0,
+      "target_id": 13,
+      "target_slot": 2,
+      "type": "ATLAS_DWPOSE"
+     },
+     {
+      "id": 112,
+      "origin_id": 13,
+      "origin_slot": 2,
+      "target_id": 14,
+      "target_slot": 0,
+      "type": "ATLAS_STMAP"
+     },
+     {
+      "id": 113,
+      "origin_id": 13,
+      "origin_slot": 0,
+      "target_id": -20,
+      "target_slot": 0,
+      "type": "IMAGE"
+     },
+     {
+      "id": 114,
+      "origin_id": 13,
+      "origin_slot": 1,
+      "target_id": -20,
+      "target_slot": 1,
+      "type": "MASK"
+     },
+     {
+      "id": 115,
+      "origin_id": 14,
+      "origin_slot": 0,
+      "target_id": -20,
+      "target_slot": 2,
+      "type": "STRING"
+     },
+     {
+      "id": 116,
+      "origin_id": 13,
+      "origin_slot": 3,
+      "target_id": -20,
+      "target_slot": 3,
+      "type": "IMAGE"
+     },
+     {
+      "id": 117,
+      "origin_id": 13,
+      "origin_slot": 4,
+      "target_id": -20,
+      "target_slot": 4,
+      "type": "STRING"
+     }
+    ],
+    "extra": {}
+   }
+  ]
+ }
+}

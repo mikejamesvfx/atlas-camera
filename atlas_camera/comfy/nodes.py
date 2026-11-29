@@ -257,6 +257,23 @@ from atlas_camera.comfy.nodes_world_plate import (
     AtlasRealPlateToScene,
 )
 
+from atlas_camera.comfy.nodes_comp import (
+    AtlasLTXFit,
+    AtlasLTXUnfit,
+    AtlasMatteRefine,
+    AtlasPatchWrite,
+    AtlasTrackSummary,
+    AtlasPlateReturn,
+)
+
+from atlas_camera.comfy.nodes_conform import (
+    AtlasConformMatch,
+    AtlasConformWarp,
+    AtlasDWPoseLoader,
+    AtlasSTMapWrite,
+    AtlasSubjectConform,
+)
+
 from atlas_camera.comfy.node_registry import (
     NODE_CLASS_MAPPINGS,
     NODE_DISPLAY_NAME_MAPPINGS,

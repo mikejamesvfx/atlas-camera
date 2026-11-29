@@ -91,6 +91,13 @@ NORMAL_KEYS = {
     "AtlasLoadDynamicPlate",
     # Promoted 2026-08-14 (serves the standard two-pass fill engine):
     "AtlasPathFrameIndex",
+    # 2026-11-28 Comp Kit: comp glue around vanilla LTX / Qwen generation.
+    "AtlasLTXFit", "AtlasLTXUnfit", "AtlasMatteRefine", "AtlasPlateReturn",
+    "AtlasPatchWrite",
+    "AtlasTrackSummary",
+    # 2026-11-30 Conform: AI movie back onto its plate, person back onto the actor.
+    "AtlasConformMatch", "AtlasConformWarp", "AtlasDWPoseLoader", "AtlasSubjectConform",
+    "AtlasSTMapWrite",
 }
 
 EXPERIMENTAL_KEYS = {
@@ -132,7 +139,7 @@ FACADE_HELPER_NAMES = (
 
 def test_normal_registry_keys_exact():
     assert set(nodes.NODE_CLASS_MAPPINGS) == NORMAL_KEYS
-    assert len(nodes.NODE_CLASS_MAPPINGS) == 131
+    assert len(nodes.NODE_CLASS_MAPPINGS) == 142
 
 
 def test_experimental_registry_keys_exact():
@@ -326,7 +333,8 @@ def test_every_node_sits_in_a_numbered_pipeline_folder():
         "Atlas/05 \u00b7 Geometry", "Atlas/06 \u00b7 Patch & Repair",
         "Atlas/07 \u00b7 Clean Plate & Inpaint", "Atlas/08 \u00b7 Look & Render",
         "Atlas/09 \u00b7 QA & Gates", "Atlas/10 \u00b7 Export",
-        "Atlas/11 \u00b7 Evidence Plate", "Atlas/advanced"}
+        "Atlas/11 \u00b7 Evidence Plate", "Atlas/12 \u00b7 Comp",
+        "Atlas/13 · Conform", "Atlas/advanced"}
     used = set(reg.MENU_CATEGORY.values())
     assert used == allowed, {"unexpected": sorted(used - allowed),
                              "empty": sorted(allowed - used)}
